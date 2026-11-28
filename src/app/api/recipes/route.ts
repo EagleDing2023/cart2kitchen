@@ -1,6 +1,6 @@
 import { RecipesResponseSchema, RequestSchema } from "@/lib/recipe";
 
-export const runtime = "nodejs";
+// Runtime: Node (the default; an explicit `runtime` export is rejected with cacheComponents).
 export const maxDuration = 30;
 
 const JSON_SCHEMA = {
