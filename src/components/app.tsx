@@ -1,10 +1,15 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, ChefHat, Plus, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { RecipeCard, SkeletonCard } from "@/components/recipe-card";
 import type { Recipe } from "@/lib/recipe";
 import { KEYS, load, save } from "@/lib/storage";
+import { addLike, mergeIntoAccount, removeLike, savePantry } from "@/lib/account";
+import { getSupabase } from "@/lib/supabase/client";
+import { supabaseConfigured } from "@/lib/supabase/config";
+import { useUser } from "@/lib/use-user";
 
 const GROUPS = [
   { label: "Basics", items: ["eggs", "rice", "pasta", "butter", "onion", "garlic", "milk", "flour"] },
@@ -23,6 +28,10 @@ export function App() {
   const [view, setView] = useState<"results" | "liked">("results");
   const [draft, setDraft] = useState("");
   const [ready, setReady] = useState(false);
+  const { user, loading: userLoading } = useUser();
+  // "local" = signed out (localStorage); "account" = signed in and merged (Supabase).
+  const [mode, setMode] = useState<"pending" | "local" | "account">("pending");
+  const syncedUser = useRef<string | null>(null);
 
   useEffect(() => {
     // Read localStorage once after mount (not during SSR).
@@ -38,12 +47,50 @@ export function App() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  // Decide where pantry + likes live, and merge local data into the account on sign-in.
   useEffect(() => {
-    if (ready) save(KEYS.pantry, pantry);
-  }, [pantry, ready]);
+    if (!ready || userLoading) return;
+    const supabase = getSupabase();
+    if (!user || !supabase) {
+      if (syncedUser.current) {
+        // Just signed out: the account's data stays in the account, not on this device.
+        syncedUser.current = null;
+        /* eslint-disable react-hooks/set-state-in-effect */
+        setPantry([]);
+        setLikes([]);
+      }
+      setMode("local");
+      /* eslint-enable react-hooks/set-state-in-effect */
+      return;
+    }
+    if (syncedUser.current === user.id) return;
+    syncedUser.current = user.id;
+    setMode("pending");
+    mergeIntoAccount(supabase, user.id, load<string[]>(KEYS.pantry, []), load<Recipe[]>(KEYS.likes, []))
+      .then((merged) => {
+        setPantry(merged.pantry);
+        setLikes(merged.likes);
+        save(KEYS.pantry, []);
+        save(KEYS.likes, []);
+        setMode("account");
+      })
+      .catch((err) => {
+        console.error("[account] merge failed", err?.message ?? err);
+        syncedUser.current = null;
+        setMode("local"); // keep working on this device
+      });
+  }, [ready, user, userLoading]);
+
   useEffect(() => {
-    if (ready) save(KEYS.likes, likes);
-  }, [likes, ready]);
+    if (mode === "local") save(KEYS.pantry, pantry);
+    if (mode === "account" && user) {
+      const supabase = getSupabase();
+      if (supabase) savePantry(supabase, user.id, pantry).catch((e) => console.error("[account] pantry save", e?.message));
+    }
+  }, [pantry, mode, user]);
+  useEffect(() => {
+    if (mode === "local") save(KEYS.likes, likes);
+  }, [likes, mode]);
 
   function add(raw: string) {
     const item = raw.trim().toLowerCase().slice(0, 40);
@@ -54,7 +101,17 @@ export function App() {
     setPantry((p) => p.filter((x) => x !== item));
   }
   function toggleLike(r: Recipe) {
-    setLikes((l) => (l.some((x) => x.name === r.name) ? l.filter((x) => x.name !== r.name) : [...l, r]));
+    const wasLiked = likes.some((x) => x.name === r.name);
+    setLikes((l) => (wasLiked ? l.filter((x) => x.name !== r.name) : [...l.filter((x) => x.name !== r.name), r]));
+    const supabase = getSupabase();
+    if (mode === "account" && user && supabase) {
+      (wasLiked ? removeLike(supabase, user.id, r.name) : addLike(supabase, user.id, r)).catch((e) =>
+        console.error("[account] like save", e?.message),
+      );
+    }
+  }
+  async function signOut() {
+    await getSupabase()?.auth.signOut();
   }
 
   async function findDinners() {
@@ -87,6 +144,30 @@ export function App() {
           <ChefHat className="size-6 text-[var(--c2k-green)]" aria-hidden />
           <span className="text-[18px] font-extrabold tracking-[-0.02em] text-[var(--c2k-ink)]">Cart2Kitchen</span>
         </div>
+        <div className="flex min-w-0 items-center gap-1">
+        {supabaseConfigured && !userLoading && (
+          user ? (
+            <>
+              <span className="hidden max-w-[220px] truncate px-2 text-[14px] text-[var(--c2k-muted)] sm:inline" title={user.email}>
+                {user.email}
+              </span>
+              <button
+                type="button"
+                onClick={signOut}
+                className="h-11 rounded-[var(--c2k-radius-control)] px-3 text-[15px] font-semibold text-[var(--c2k-ink)] hover:bg-[var(--c2k-surface)] focus-visible:outline-2 focus-visible:outline-[var(--c2k-green)]"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-11 items-center rounded-[var(--c2k-radius-control)] px-3 text-[15px] font-semibold text-[var(--c2k-ink)] hover:bg-[var(--c2k-surface)] focus-visible:outline-2 focus-visible:outline-[var(--c2k-green)]"
+            >
+              Sign in
+            </Link>
+          )
+        )}
         <button
           type="button"
           onClick={() => setView(view === "liked" ? "results" : "liked")}
@@ -95,6 +176,7 @@ export function App() {
         >
           Liked ({likes.length})
         </button>
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-[1280px] flex-1 flex-wrap">
