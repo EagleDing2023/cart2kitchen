@@ -1,0 +1,67 @@
+/* Cart2Kitchen design tokens.
+   Import into app/globals.css right after `@import "tailwindcss";`
+   Then map shadcn's variables to these (block at the bottom). */
+
+:root {
+  /* Colour */
+  --c2k-bg: #ffffff;
+  --c2k-surface: #f1f4f2;        /* quick-add chips, skeleton blocks */
+  --c2k-ink: #14201a;            /* text, primary (action) button */
+  --c2k-ink-2: #2b3a32;          /* body copy, steps */
+  --c2k-muted: #5b6b62;          /* meta, labels (5.6:1 on white) */
+  --c2k-line: #e3e8e4;           /* borders */
+  --c2k-line-soft: #eef1ef;      /* card footer divider */
+  --c2k-line-strong: #cbd5ce;    /* input border */
+  --c2k-green: #1f7a4d;          /* the one accent (white text on it: 5.3:1) */
+  --c2k-green-hover: #17603c;
+  --c2k-green-tint: #e7f3ec;     /* "have" pill fill */
+  --c2k-green-ink: #17603c;      /* "have" pill text */
+  --c2k-missing-border: #8a968f; /* dashed "buy" pill */
+  --c2k-disabled: #dde3df;
+
+  /* Radius */
+  --c2k-radius-pill: 8px;
+  --c2k-radius-chip: 10px;
+  --c2k-radius-control: 12px;    /* inputs, buttons, heart */
+  --c2k-radius-card: 16px;
+
+  /* Type */
+  --c2k-font: var(--font-figtree), system-ui, sans-serif;
+  --c2k-text-headline: 44px;
+  --c2k-text-headline-phone: 34px;
+  --c2k-text-card-title: 22px;
+  --c2k-text-section: 20px;
+  --c2k-text-body: 15px;
+  --c2k-text-meta: 14px;
+  --c2k-text-label: 13px;
+
+  /* Sizes */
+  --c2k-header-h: 64px;
+  --c2k-input-h: 48px;
+  --c2k-button-h: 52px;
+  --c2k-chip-h: 38px;
+  --c2k-tap: 44px;
+}
+
+/* shadcn/ui mapping: set these in globals.css :root (light only, no dark mode tonight) */
+:root {
+  --background: var(--c2k-bg);
+  --foreground: var(--c2k-ink);
+  --card: var(--c2k-bg);
+  --card-foreground: var(--c2k-ink);
+  --popover: var(--c2k-bg);
+  --popover-foreground: var(--c2k-ink);
+  --primary: var(--c2k-ink);             /* action = near-black */
+  --primary-foreground: #ffffff;
+  --secondary: var(--c2k-surface);
+  --secondary-foreground: var(--c2k-ink-2);
+  --muted: var(--c2k-surface);
+  --muted-foreground: var(--c2k-muted);
+  --accent: var(--c2k-green-tint);
+  --accent-foreground: var(--c2k-green-ink);
+  --destructive: #b42318;
+  --border: var(--c2k-line);
+  --input: var(--c2k-line-strong);
+  --ring: var(--c2k-green);
+  --radius: 12px;
+}
