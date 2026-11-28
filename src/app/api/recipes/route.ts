@@ -37,7 +37,7 @@ Rules:
 - Salt, pepper, cooking oil and water count as owned and never appear in "missing".
 - "missing" has at most 3 common grocery items.
 - Write 3-6 short imperative steps, each under 90 characters.
-- "searchQuery" is the plain dish name, 2-5 words.
+- "searchQuery" is the plain dish name, 2-5 words, without the word "recipe".
 - Never include URLs anywhere.`;
 
 export async function POST(req: Request) {

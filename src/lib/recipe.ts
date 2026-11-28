@@ -22,7 +22,9 @@ export const RequestSchema = z
   .refine((b) => b.ingredients.join("").length <= 500);
 
 export function watchLinks(recipe: Recipe) {
-  const q = encodeURIComponent(recipe.searchQuery + " recipe");
+  // The model sometimes ends searchQuery with "recipe"; strip it so we never search "x recipe recipe".
+  const dish = recipe.searchQuery.replace(/\s+recipes?\s*$/i, "").trim();
+  const q = encodeURIComponent(dish + " recipe");
   return [
     { label: "TikTok", href: `https://www.tiktok.com/search?q=${q}` },
     { label: "YouTube", href: `https://www.youtube.com/results?search_query=${q}` },
